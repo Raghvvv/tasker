@@ -1,0 +1,13 @@
+
+for running pgadmin in a docker container:
+sudo docker run -d \
+  --name pgadmin \
+  -p 5050:80 \
+  -e PGADMIN_DEFAULT_EMAIL="admin@local.com" \
+  -e PGADMIN_DEFAULT_PASSWORD="admin" \
+  dpage/pgadmin4
+
+  the host ip would be 172.17.0.1 (Docker's default bridge gateway on Linux)
+
+for running postgres in terminal:
+sudo docker exec -it tasker-db psql -U postgres -d tasker
