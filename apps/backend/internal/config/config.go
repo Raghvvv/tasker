@@ -82,6 +82,9 @@ func LoadConfig() (*Config, error) {
 	if err != nil {
 		logger.Fatal().Err(err).Msg("could not unmarshal main config")
 	}
+	if port := os.Getenv("PORT"); port != "" {
+		mainConfig.Server.Port = port
+	}
 
 	validate := validator.New()
 
