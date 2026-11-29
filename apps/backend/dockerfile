@@ -1,0 +1,26 @@
+
+# Stage 1: Build the Go application
+FROM golang:1.24.5 AS builder
+
+WORKDIR /app
+
+# Copy dependency definitions first
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy the application source
+COPY . .
+
+# Compile the application
+RUN CGO_ENABLED=0 GOOS=linux go build -o tasker ./cmd/task_app
+
+# Stage 2: Run the application
+FROM debian:bookworm-slim
+
+WORKDIR /app
+
+# Copy the compiled executable
+COPY --from=builder /app/tasker .
+
+# Start the application
+CMD ["./tasker"]
