@@ -47,11 +47,12 @@ type DatabaseConfig struct {
 	ConnMaxIdleTime int    `koanf:"conn_max_idle_time" validate:"required"`
 }
 type RedisConfig struct {
-	Address string `koanf:"address" validate:"required"`
+	Address string `koanf:"address" `
+	Enabled bool   `koanf:"enabled"`
 }
 
 type IntegrationConfig struct {
-	ResendAPIKey string `koanf:"resend_api_key" validate:"required"`
+	ResendAPIKey string `koanf:"resend_api_key" `
 }
 type AWSConfig struct {
 	Region          string `koanf:"region" validate:"required"`

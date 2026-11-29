@@ -32,32 +32,38 @@ func New(cfg *config.Config, logger *zerolog.Logger, loggerService *loggerPkg.Lo
 		return nil, fmt.Errorf("failed to initialize database: %w", err)
 	}
 
-	// Redis client with New Relic integration
-	redisClient := redis.NewClient(&redis.Options{
-		Addr: cfg.Redis.Address,
-	})
+	var redisClient *redis.Client
+	var jobService *job.JobService
 
-	// Add New Relic Redis hooks if available
-	if loggerService != nil && loggerService.GetApplication() != nil {
-		redisClient.AddHook(nrredis.NewHook(redisClient.Options()))
-	}
+	// Initialize Redis and background jobs only when enabled.
+	if cfg.Redis.Enabled {
+		redisClient = redis.NewClient(&redis.Options{
+			Addr: cfg.Redis.Address,
+		})
 
-	// Test Redis connection
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+		// Add New Relic Redis hooks if available.
+		if loggerService != nil && loggerService.GetApplication() != nil {
+			redisClient.AddHook(nrredis.NewHook(redisClient.Options()))
+		}
 
-	if err := redisClient.Ping(ctx).Err(); err != nil {
-		logger.Error().Err(err).Msg("Failed to connect to Redis, continuing without Redis")
-		// Don't fail startup if Redis is unavailable
-	}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := redisClient.Ping(ctx).Err()
+		cancel()
 
-	// job service
-	jobService := job.NewJobService(logger, cfg)
-	jobService.InitHandlers(cfg, logger)
+		if err != nil {
+			redisClient.Close()
+			db.Close()
+			return nil, fmt.Errorf("failed to connect to Redis: %w", err)
+		}
 
-	// Start job server
-	if err := jobService.Start(); err != nil {
-		return nil, err
+		jobService = job.NewJobService(logger, cfg)
+		jobService.InitHandlers(cfg, logger)
+
+		if err := jobService.Start(); err != nil {
+			redisClient.Close()
+			db.Close()
+			return nil, fmt.Errorf("failed to start job service: %w", err)
+		}
 	}
 
 	server := &Server{
@@ -68,9 +74,6 @@ func New(cfg *config.Config, logger *zerolog.Logger, loggerService *loggerPkg.Lo
 		Redis:         redisClient,
 		Job:           jobService,
 	}
-
-	// Start metrics collection
-	// Runtime metrics are automatically collected by New Relic Go agent
 
 	return server, nil
 }
@@ -109,6 +112,12 @@ func (s *Server) Shutdown(ctx context.Context) error {
 
 	if s.Job != nil {
 		s.Job.Stop()
+	}
+
+	if s.Redis != nil {
+		if err := s.Redis.Close(); err != nil {
+			return fmt.Errorf("failed to close Redis connection: %w", err)
+		}
 	}
 
 	return nil
