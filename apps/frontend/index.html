@@ -4,7 +4,32 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Go task_app Frontend</title>
+    <meta
+      name="description"
+      content="Tasker — a clean, fast way to manage todos, categories, and subtasks."
+    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <title>Tasker — Task Management</title>
+    <script>
+      // Apply the saved theme before React mounts to avoid a flash of the
+      // wrong colour scheme.
+      (function () {
+        try {
+          var stored = localStorage.getItem("tasker-theme");
+          var theme =
+            stored === "light" || stored === "dark" ? stored : "system";
+          var dark =
+            theme === "dark" ||
+            (theme === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (error) {
+          // Ignore storage access errors (private mode, etc.).
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

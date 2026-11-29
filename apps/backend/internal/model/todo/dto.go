@@ -135,7 +135,7 @@ func (p *UploadAttatchmentPayload) Validate() error {
 
 type DeleteTodoAttatchmentPayload struct {
 	TodoId        uuid.UUID `param:"id" validate:"required,uuid"`
-	AttatchmentId uuid.UUID `param:"attatchmentId" validate:"required,uuid"`
+	AttatchmentId uuid.UUID `param:"attachmentId" validate:"required,uuid"`
 }
 
 func (p *DeleteTodoAttatchmentPayload) Validate() error {

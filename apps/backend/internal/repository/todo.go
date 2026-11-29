@@ -261,7 +261,7 @@ func (r *TodoRepository) GetTodos(ctx context.Context, userID string, query *tod
 		}
 	}
 	if query.Search != nil {
-		conditions = append(conditions, "t.title ILIKE @search OR t.description ILIKE @search")
+		conditions = append(conditions, "(t.title ILIKE @search OR t.description ILIKE @search)")
 		args["search"] = "%" + *query.Search + "%"
 	}
 	if len(conditions) > 0 {
@@ -364,7 +364,7 @@ func (r *TodoRepository) UpdateTodo(ctx context.Context, userID string, payload 
 	}
 	stmt += strings.Join(setClauses, ",")
 	stmt += " WHERE id=@todo_id AND user_id=@user_id RETURNING* "
-
+	fmt.Print(stmt)
 	rows, error := r.server.DB.Pool.Query(ctx, stmt, args)
 	if error != nil {
 		return nil, fmt.Errorf("failed to execute query for todoID=%s, userID=%s:%w", payload.ID, userID, error)
@@ -502,7 +502,7 @@ func (r *TodoRepository) DeleteTodoAttatchment(
 	attachmentID uuid.UUID,
 ) error {
 	stmt := `
-		DELETE FROM todo_attachments
+		DELETE FROM todo_attatchments
 		WHERE
 			todo_id = @todo_id
 			AND id = @attachment_id

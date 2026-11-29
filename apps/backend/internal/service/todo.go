@@ -273,31 +273,30 @@ func (s *TodoService) DeleteTodoAttatchment(todoID uuid.UUID, ctx echo.Context, 
 		logger.Error().Err(err).Msg("failed to get attatchment details")
 		return err
 	}
-	//delete from DB:
-	err = s.todoRepo.DeleteTodoAttatchment(
+	// Delete the object first. If S3 fails, keep the DB row so the client can
+	// retry; DeleteObject is idempotent, so retrying after a partial success is
+	// safe.
+	if err := s.awsClient.S3.DeleteAttatchment(
 		ctx.Request().Context(),
-		todoID,
-		attchmentID,
-	)
-	if err != nil {
-		logger.Error().Err(err).Msg("failed to delete attatchment from DB")
+		s.server.Config.AWS.UploadBucket,
+		attatchment.DownloadKey,
+	); err != nil {
+		logger.Error().
+			Err(err).
+			Str("s3_key", attatchment.DownloadKey).
+			Msg("failed to delete attachment from S3")
 		return err
 	}
 
-	//delete from s3:
-	go func() {
-		err = s.awsClient.S3.DeleteAttatchment(
-			ctx.Request().Context(),
-			s.server.Config.AWS.UploadBucket,
-			attatchment.DownloadKey,
-		)
-		if err != nil {
-			s.server.Logger.Error().
-				Err(err).
-				Str("s3_key", attatchment.DownloadKey).
-				Msg("failed to delete attachment from S3")
-		}
-	}()
+	// Only remove the DB row after the object is gone.
+	if err := s.todoRepo.DeleteTodoAttatchment(
+		ctx.Request().Context(),
+		todoID,
+		attchmentID,
+	); err != nil {
+		logger.Error().Err(err).Msg("failed to delete attatchment from DB")
+		return err
+	}
 
 	logger.Info().Msg("deleted todo attachment")
 
