@@ -2,7 +2,10 @@
 import { extendZodWithOpenApi } from "@anatine/zod-openapi";
 import { z } from "zod";
 
-extendZodWithOpenApi(z);
+// Zod v3 exposes ZodSchema for OpenAPI extension; Vite dev resolves zod v4 in apps/frontend
+if ("ZodSchema" in z && z.ZodSchema) {
+  extendZodWithOpenApi(z);
+}
 
 export * from "./utils.js";
 export * from "./health.js";

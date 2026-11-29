@@ -34,7 +34,7 @@ func (r *CategoryRepository) AddCategory(ctx context.Context, userID string, pay
 				@user_id,
 				@name,
 				@color,
-				@decription
+				@description
 			)
 			RETURNING *
 			`
@@ -58,8 +58,8 @@ func (r *CategoryRepository) AddCategory(ctx context.Context, userID string, pay
 func (r *CategoryRepository) GetCategoryByID(ctx context.Context, userID string, categoryID uuid.UUID) (*category.Category, error) {
 	stmt := `SELECT * FROM todo_categories WHERE user_id=@userID AND id=@categoryID`
 	args := pgx.NamedArgs{
-		"userID": userID,
-		"id":     categoryID,
+		"userID":     userID,
+		"categoryID": categoryID,
 	}
 	rows, error := r.server.DB.Pool.Query(ctx, stmt, args)
 	if error != nil {
