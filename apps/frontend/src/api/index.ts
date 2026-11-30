@@ -32,10 +32,11 @@ export const useApiClient = ({ isBlob = false }: { isBlob?: boolean } = {}) => {
             // Fetch the token per attempt so a 401 retry can pick up a fresh
             // token instead of reusing the expired one.
             // Prefer the "custom" Clerk JWT template if configured; fall back
-            // to the default session token.
-            const token = await getToken({ template: "custom" }).catch(() =>
-              getToken(),
-            );
+            // to the default session token. Cover both a rejected template
+            // (template does not exist) and a null result.
+            const token =
+              (await getToken({ template: "custom" }).catch(() => null)) ??
+              (await getToken());
 
             const requestHeaders: Record<string, string> = {
               ...(isFormData ? {} : { "Content-Type": "application/json" }),
