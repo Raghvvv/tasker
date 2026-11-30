@@ -17,6 +17,14 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o tasker ./cmd/task_app
 # Stage 2: Run the application
 FROM debian:bookworm-slim
 
+# debian:bookworm-slim ships without a CA bundle, so outbound HTTPS
+# (Clerk JWKS, Resend, object storage, etc.) fails with
+# "x509: certificate signed by unknown authority".
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && update-ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Copy the compiled executable
