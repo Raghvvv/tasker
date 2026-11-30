@@ -145,7 +145,7 @@ function CategoryCard({ category }: CategoryCardProps) {
 
   return (
     <>
-      <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3 hover:bg-accent/30 transition-colors">
+      <div className="flex items-center justify-between rounded-xl border border-border/80 bg-card px-4 py-3.5 shadow-sm transition-all hover:border-border hover:bg-accent/30 hover:shadow-md">
         <div className="flex items-center gap-3">
           <span
             className="h-3 w-3 flex-shrink-0 rounded-full"

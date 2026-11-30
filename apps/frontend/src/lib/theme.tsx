@@ -80,6 +80,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// The hook lives beside its provider; fast refresh only needs the warning
+// suppressed for this co-located export.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {

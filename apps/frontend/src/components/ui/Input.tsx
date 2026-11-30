@@ -11,15 +11,18 @@ export function Input({ label, error, className, id, ...props }: InputProps) {
   return (
     <div className="flex flex-col gap-1">
       {label && (
-        <label htmlFor={inputId} className="text-sm font-medium text-foreground">
+        <label
+          htmlFor={inputId}
+          className="text-sm font-medium text-foreground"
+        >
           {label}
         </label>
       )}
       <input
         id={inputId}
         className={cn(
-          "h-9 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground",
-          "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0",
+          "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm placeholder:text-muted-foreground",
+          "transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0",
           error && "border-destructive focus:ring-destructive",
           className,
         )}
