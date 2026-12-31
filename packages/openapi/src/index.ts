@@ -43,7 +43,7 @@ export const OpenAPI = Object.assign(
       },
       servers: [
         {
-          url: "http://localhost:8080/api",
+          url: "https://tasker-api-nhyf.onrender.com/api",
           description: "Local Server",
         },
       ],

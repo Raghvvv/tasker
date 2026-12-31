@@ -47,11 +47,12 @@ type DatabaseConfig struct {
 	ConnMaxIdleTime int    `koanf:"conn_max_idle_time" validate:"required"`
 }
 type RedisConfig struct {
-	Address string `koanf:"address" validate:"required"`
+	Address string `koanf:"address" `
+	Enabled bool   `koanf:"enabled"`
 }
 
 type IntegrationConfig struct {
-	ResendAPIKey string `koanf:"resend_api_key" validate:"required"`
+	ResendAPIKey string `koanf:"resend_api_key" `
 }
 type AWSConfig struct {
 	Region          string `koanf:"region" validate:"required"`
@@ -81,6 +82,9 @@ func LoadConfig() (*Config, error) {
 	err = k.Unmarshal("", mainConfig)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("could not unmarshal main config")
+	}
+	if port := os.Getenv("PORT"); port != "" {
+		mainConfig.Server.Port = port
 	}
 
 	validate := validator.New()

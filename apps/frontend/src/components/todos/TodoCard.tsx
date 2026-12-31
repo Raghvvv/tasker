@@ -53,20 +53,20 @@ export function TodoCard({ todo }: { todo: Todo }) {
 
   return (
     <>
-      <div className="group flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 hover:bg-accent/20 transition-colors">
+      <div className="group flex items-start gap-3 rounded-xl border border-border/80 bg-card px-4 py-3.5 shadow-sm transition-all hover:border-border hover:bg-accent/20 hover:shadow-md">
         {/* Checkbox */}
         <button
           type="button"
           onClick={toggleComplete}
           disabled={updateMutation.isPending}
-          className="mt-0.5 flex-shrink-0 h-4 w-4 rounded border border-border bg-background flex items-center justify-center cursor-pointer hover:border-primary transition-colors"
+          className="mt-0.5 flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background transition-colors hover:border-primary"
           title={
             todo.status === "completed" ? "Mark incomplete" : "Mark complete"
           }
         >
           {todo.status === "completed" && (
             <svg
-              className="h-3 w-3 text-primary"
+              className="h-3.5 w-3.5 text-primary"
               viewBox="0 0 12 12"
               fill="none"
             >

@@ -1,14 +1,13 @@
 package middleware
 
 import (
-	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Raghvvv/tasker/internal/errs"
 	"github.com/Raghvvv/tasker/internal/server"
-	"github.com/clerk/clerk-sdk-go/v2"
-	clerkhttp "github.com/clerk/clerk-sdk-go/v2/http"
+	"github.com/clerk/clerk-sdk-go/v2/jwt"
 	"github.com/labstack/echo/v4"
 )
 
@@ -23,38 +22,35 @@ func NewAuthMiddleware(s *server.Server) *AuthMiddleware {
 }
 
 func (auth *AuthMiddleware) RequireAuth(next echo.HandlerFunc) echo.HandlerFunc {
-	return echo.WrapMiddleware(
-		clerkhttp.WithHeaderAuthorization(
-			clerkhttp.AuthorizationFailureHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				start := time.Now()
-
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusUnauthorized)
-
-				response := map[string]string{
-					"code":     "UNAUTHORIZED",
-					"message":  "Unauthorized",
-					"override": "false",
-					"status":   "401",
-				}
-
-				if err := json.NewEncoder(w).Encode(response); err != nil {
-					auth.server.Logger.Error().Err(err).Str("function", "RequireAuth").Dur(
-						"duration", time.Since(start)).Msg("failed to write JSON response")
-				} else {
-					auth.server.Logger.Error().Str("function", "RequireAuth").Dur("duration", time.Since(start)).Msg(
-						"could not get session claims from context")
-				}
-			}))))(func(c echo.Context) error {
+	return func(c echo.Context) error {
 		start := time.Now()
-		claims, ok := clerk.SessionClaimsFromContext(c.Request().Context())
 
-		if !ok {
-			auth.server.Logger.Error().
+		// CORS preflight requests never carry credentials, so let them through.
+		if c.Request().Method == http.MethodOptions {
+			return next(c)
+		}
+
+		token := bearerToken(c.Request())
+		if token == "" {
+			auth.server.Logger.Warn().
 				Str("function", "RequireAuth").
 				Str("request_id", GetRequestID(c)).
 				Dur("duration", time.Since(start)).
-				Msg("could not get session claims from context")
+				Msg("missing bearer token")
+			return errs.NewUnauthorizedError("Unauthorized", false)
+		}
+
+		// Verify explicitly instead of using clerkhttp.WithHeaderAuthorization so
+		// the real reason for a rejection (bad key, wrong Clerk instance, expired
+		// token, JWKS failure) ends up in the logs instead of being swallowed.
+		claims, err := jwt.Verify(c.Request().Context(), &jwt.VerifyParams{Token: token})
+		if err != nil {
+			auth.server.Logger.Error().
+				Err(err).
+				Str("function", "RequireAuth").
+				Str("request_id", GetRequestID(c)).
+				Dur("duration", time.Since(start)).
+				Msg("failed to verify Clerk session token")
 			return errs.NewUnauthorizedError("Unauthorized", false)
 		}
 
@@ -70,5 +66,20 @@ func (auth *AuthMiddleware) RequireAuth(next echo.HandlerFunc) echo.HandlerFunc 
 			Msg("user authenticated successfully")
 
 		return next(c)
-	})
+	}
+}
+
+// bearerToken extracts the JWT from an "Authorization: Bearer <token>" header.
+func bearerToken(r *http.Request) string {
+	header := strings.TrimSpace(r.Header.Get("Authorization"))
+	if header == "" {
+		return ""
+	}
+
+	parts := strings.SplitN(header, " ", 2)
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+		return ""
+	}
+
+	return strings.TrimSpace(parts[1])
 }

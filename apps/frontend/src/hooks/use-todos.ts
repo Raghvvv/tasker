@@ -29,6 +29,24 @@ export function useTodos(filters?: TodoFilters) {
   });
 }
 
+/**
+ * Lightweight counts for the status views. Each query only asks for one row
+ * and reads `total`, so the numbers stay global even when the list is filtered.
+ */
+export function useTodoCounts() {
+  const all = useTodos({ page: 1, limit: 1 });
+  const active = useTodos({ page: 1, limit: 1, status: "active" });
+  const draft = useTodos({ page: 1, limit: 1, status: "draft" });
+  const completed = useTodos({ page: 1, limit: 1, status: "completed" });
+
+  return {
+    all: all.data?.total,
+    active: active.data?.total,
+    draft: draft.data?.total,
+    completed: completed.data?.total,
+  };
+}
+
 export function useTodoDetail(id: string) {
   const api = useApiClient();
   return useQuery({
